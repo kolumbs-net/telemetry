@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 use std::io::Read;
+use std::net::Ipv4Addr;
 use std::sync::Arc;
 use std::thread;
 
@@ -454,7 +455,7 @@ fn parse_query(query: &str) -> Params {
 }
 
 /// Serve the API from worker threads, which stop with the collector.
-pub fn start(host: &str, port: u16, db_path: &str) -> Result<(), String> {
+pub fn start(host: Ipv4Addr, port: u16, db_path: &str) -> Result<(), String> {
     let server = Arc::new(Server::http((host, port)).map_err(|e| e.to_string())?);
     let api = Arc::new(Api { db_path: db_path.to_string() });
     for _ in 0..WORKERS {
