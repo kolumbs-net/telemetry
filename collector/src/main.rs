@@ -53,14 +53,12 @@ fn main() {
     }
 
     let mut store = Store::open(&db_path).unwrap_or_else(|e| fail(&format!("Could not open {db_path}"), e));
-    // Probes on the network send readings here, so listen on every interface.
     let sock = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, udp_port)).unwrap_or_else(|e| fail("Could not bind the UDP port", e));
     // Wake up regularly, so readings are flushed on time even if none arrive.
     sock.set_read_timeout(Some(Duration::from_secs(1))).unwrap_or_else(|e| fail("Could not set a timeout", e));
 
     println!("UDP Telemetry Server listening on {}:{udp_port}, storing in {db_path}", Ipv4Addr::UNSPECIFIED);
 
-    // Only this machine: the reverse proxy in front of the API.
     api::start(Ipv4Addr::LOCALHOST, api_port, &db_path).unwrap_or_else(|e| fail("Could not start the API", e));
     println!("API listening on http://{}:{api_port}", Ipv4Addr::LOCALHOST);
 
