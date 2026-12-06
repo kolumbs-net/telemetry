@@ -4,7 +4,7 @@ mod store;
 
 use std::env;
 use std::io::ErrorKind;
-use std::net::UdpSocket;
+use std::net::{Ipv4Addr, UdpSocket};
 use std::process::exit;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,8 +12,6 @@ use std::time::{Duration, Instant};
 
 use store::{Store, parse_reading, utc_now};
 
-const UDP_IP: &str = "0.0.0.0";
-const API_HOST: &str = "127.0.0.1";
 // Batch writes to spare the SD card; a power loss loses at most this much.
 const FLUSH_EVERY: Duration = Duration::from_secs(60);
 
@@ -55,14 +53,14 @@ fn main() {
     }
 
     let mut store = Store::open(&db_path).unwrap_or_else(|e| fail(&format!("Could not open {db_path}"), e));
-    let sock = UdpSocket::bind((UDP_IP, udp_port)).unwrap_or_else(|e| fail("Could not bind the UDP port", e));
+    let sock = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, udp_port)).unwrap_or_else(|e| fail("Could not bind the UDP port", e));
     // Wake up regularly, so readings are flushed on time even if none arrive.
     sock.set_read_timeout(Some(Duration::from_secs(1))).unwrap_or_else(|e| fail("Could not set a timeout", e));
 
-    println!("UDP Telemetry Server listening on {UDP_IP}:{udp_port}, storing in {db_path}");
+    println!("UDP Telemetry Server listening on {}:{udp_port}, storing in {db_path}", Ipv4Addr::UNSPECIFIED);
 
-    api::start(API_HOST, api_port, &db_path).unwrap_or_else(|e| fail("Could not start the API", e));
-    println!("API listening on http://{API_HOST}:{api_port}");
+    api::start(Ipv4Addr::LOCALHOST, api_port, &db_path).unwrap_or_else(|e| fail("Could not start the API", e));
+    println!("API listening on http://{}:{api_port}", Ipv4Addr::LOCALHOST);
 
     let mut buf = [0u8; 1024];
     let mut next_flush = Instant::now() + FLUSH_EVERY;
